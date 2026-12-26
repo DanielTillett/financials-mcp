@@ -186,6 +186,9 @@ test('keeps missing observations distinct from zero and compares matching vintag
   );
   assert.deepEqual((await call('fred_series_search', 'nothing')).results, []);
   const v = await call('fred_vintage_data', 'UNRATE');
+  assert.equal(v.window_limit, 20);
+  assert.deepEqual(v.latest_only, ['2026-01-01']);
+  assert.deepEqual(v.previous_only, []);
   assert.deepEqual(
     v.comparisons.map((r) => r.revision),
     [1, null],

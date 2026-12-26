@@ -142,7 +142,15 @@ async function vintage(input) {
       };
     });
   if (!comparisons.length) throw new Error('No matching dates across vintages');
-  return { series_id, latest, previous, comparisons };
+  const current = new Set(a.map((row) => row.date));
+  return {
+    series_id, latest, previous, comparisons,
+    window_limit: 20,
+    latest_dates: [...current],
+    previous_dates: [...prior.keys()],
+    latest_only: [...current].filter((day) => !prior.has(day)),
+    previous_only: [...prior.keys()].filter((day) => !current.has(day)),
+  };
 }
 async function geography(input, maps = false) {
   const region = input.toLowerCase();
