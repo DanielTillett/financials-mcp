@@ -1,31 +1,90 @@
 # Financials MCP server
 
-This unofficial server exposes `financial-intelligence` over standard input and output. It supports 28 market and economic data methods. Yahoo Finance, Stock Analysis and Google News provide public market information. The Federal Reserve Bank of St. Louis provides FRED and GeoFRED data.
+Compare market data and retrieve economic series and release information.
 
-## Installation
+Market data needs no FRED key. For economic data, set [`FRED_API_KEY`](https://fred.stlouisfed.org/docs/api/api_key.html) in the server environment. Without a key, only `fred_series_search` can try a public alternative. Check the date and currency before comparing figures.
+
+## Connect a client
+
+Use Node.js 26 or later. Run these commands in the repository directory.
 
 ```sh
-git clone https://github.com/DanielTillett/financials-mcp.git
-cd financials-mcp
-nvm use
 npm ci
 npm test
 ```
 
-Use Node.js 26. The tests build the server and run offline. Configure your client to launch the compiled entry point.
+Replace `/absolute/path/to` with the directory that contains your checkout. Add this entry to your client’s Model Context Protocol (MCP) configuration. The client starts the server over standard input and output.
 
 ```json
 {
   "mcpServers": {
     "financials": {
       "command": "node",
-      "args": ["/absolute/path/to/financials-mcp/build/index.js"]
+      "args": [
+        "/absolute/path/to/financials-mcp/build/index.js"
+      ]
     }
   }
 }
 ```
 
-For economic data, set [FRED_API_KEY](https://fred.stlouisfed.org/docs/api/api_key.html) in the server environment. Keep the key out of prompts and source control. Only `fred_series_search` has a public, best-effort alternative if no key is set. Market data does not require a FRED key.
+## Try a request
+
+Select `financial-intelligence` in your MCP client. Pass this JSON as the tool arguments.
+
+```json
+{
+  "method": "stock_summary",
+  "symbol": "AAPL"
+}
+```
+
+## Use with BioClaw
+
+Set `FINANCIALS_MCP_SERVER_PATH` in BioClaw’s `.env` to the absolute path of this checkout. Run `npm run test:financials` from BioClaw to check the [whole suite](https://github.com/DanielTillett/bioclaw/blob/main/docs/servers.md). Prepare the other servers in the suite first.
+
+## Operation reference
+
+The server exposes 1 tool and 28 operations.
+
+### `financial-intelligence`
+
+Pass one of these values in `method`. Use `tools/list` to check the input schema. Each row shows the other fields in one example request. A dash means the example used only `method`.
+
+| Method | Example fields |
+| --- | --- |
+| `stock_summary` | `symbol` |
+| `stock_pricing` | `symbol` |
+| `stock_profile` | `symbol` |
+| `stock_financials` | `symbol` |
+| `stock_estimates` | `symbol` |
+| `stock_earnings_history` | `symbol` |
+| `stock_recommendations` | `symbol` |
+| `stock_esg` | `symbol` |
+| `stock_dividends` | `symbol` |
+| `stock_technicals` | `symbol` |
+| `stock_news` | `symbol` |
+| `stock_peers` | `symbol` |
+| `stock_screener` | `symbol` |
+| `stock_correlation` | `symbol` |
+| `stock_revenue_breakdown` | `symbol` |
+| `market_indices` | — |
+| `economic_indicators` | — |
+| `fred_series_search` | `symbol` |
+| `fred_series_data` | `symbol` |
+| `fred_categories` | `symbol` |
+| `fred_releases` | — |
+| `fred_vintage_data` | `symbol` |
+| `fred_tags` | `symbol` |
+| `fred_regional_data` | `symbol` |
+| `fred_sources` | — |
+| `fred_series_updates` | — |
+| `fred_series_relationships` | `symbol` |
+| `fred_maps_data` | `symbol` |
+
+## Data sources
+
+Yahoo Finance, Stock Analysis and Google News provide public market information. The Federal Reserve Bank of St. Louis provides FRED and GeoFRED data.
 
 ## Calling the tool
 
