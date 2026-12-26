@@ -1,136 +1,88 @@
-# Unofficial Financial MCP Server
+# Financials MCP server
 
-A comprehensive **Model Context Protocol (MCP) server** that provides professional-grade access to financial and economic data through Yahoo Finance and Federal Reserve Economic Data (FRED).
+This unofficial server exposes `financial-intelligence` over standard input and output. It supports 28 market and economic data methods. Yahoo Finance, Stock Analysis and Google News provide public market information. The Federal Reserve Bank of St. Louis provides FRED and GeoFRED data.
 
-## Usage
+## Installation
+
+```sh
+git clone https://github.com/DanielTillett/financials-mcp.git
+cd financials-mcp
+nvm use
+npm ci
+npm test
+```
+
+Use Node.js 26. The tests build the server and run offline. Configure your client to launch the compiled entry point.
 
 ```json
 {
   "mcpServers": {
-    "financial-mcp-server": {
+    "financials": {
       "command": "node",
-      "args": ["/path/to/financial-mcp-server/build/index.js"],
-      "env": {
-        "FRED_API_KEY": "your-fred-api-key-here"
-      }
+      "args": ["/absolute/path/to/financials-mcp/build/index.js"]
     }
   }
 }
 ```
 
-**Get your free FRED API key**: [https://fred.stlouisfed.org/docs/api/api_key.html](https://fred.stlouisfed.org/docs/api/api_key.html)
+For economic data, set [FRED_API_KEY](https://fred.stlouisfed.org/docs/api/api_key.html) in the server environment. Keep the key out of prompts and source control. Only `fred_series_search` has a public, best-effort alternative if no key is set. Market data does not require a FRED key.
 
----
+## Calling the tool
 
-## Available Methods
+Supply `method` and, where indicated, `symbol`. From version 0.2.0, successful calls return JSON in both MCP `structuredContent` and the text block. Clients that parsed the old Markdown reports should read the named fields. Failures set `isError`. Check `warnings` for missing providers or tickers in partial results. Coverage varies by listing, and quotes can be delayed. Check timestamps, currency and units before comparing values.
 
-### Stock Analysis (11 methods)
+| Market method | Input and result |
+| --- | --- |
+| `stock_profile` | Ticker. Company description, industry and employment |
+| `stock_summary` | Ticker. Price, valuation, ratios and sector |
+| `stock_pricing` | Ticker. Regular trading price, timestamp, volume and range |
+| `stock_financials` | Ticker. Yahoo financial highlights, cash flow and earnings where available. Consult filings for full statements |
+| `stock_estimates` | Ticker. Analyst EPS and revenue estimates. Use each estimate’s currency. Price targets use the trading currency and may remain available without forecasts |
+| `stock_earnings_history` | Ticker. Quarterly reported EPS, estimates and surprises |
+| `stock_recommendations` | Ticker. Counts of analyst ratings by period |
+| `stock_esg` | Ticker. Reported ESG scores only. Yahoo may redirect sustainability pages to quotes without any scores. The method returns an error in that case |
+| `stock_dividends` | Ticker. Yield, payout ratio and available dividend history |
+| `stock_revenue_breakdown` | Ticker. Stock Analysis segment and geography tables with date, period, reporting currency and scale labels when available. The BioClaw sales forecast requires annual or trailing 12-month USD figures |
+| `stock_technicals` | US ticker, including share classes such as `BRK-B` and `BRK.B`. 20-session average, Wilder RSI over 14 sessions and 10-session momentum on adjusted closes |
+| `stock_news` | Ticker or keywords. Optional `search_type` is `stock` for Stock Analysis or `general` for Google News. Sentiment scores use headline words only |
+| `stock_peers` | Ticker. Up to five related Yahoo symbols. Verify comparability independently |
+| `stock_screener` | JSON criteria string. Returns matching stocks and counts for attempted and completed lookups |
+| `stock_correlation` | Two to ten distinct comma-separated tickers. Returns a Pearson correlation matrix and common dates |
+| `market_indices` | Omit `symbol`. Five US indices and five sector ETFs |
 
-| Method | Description | Parameters |
-|--------|-------------|------------|
-| `stock_profile` | Company details, industry, employees, business summary | `symbol`: ticker (e.g., "AAPL") |
-| `stock_summary` | Key metrics: market cap, P/E, EPS, beta, enterprise value | `symbol`: ticker |
-| `stock_estimates` | Analyst EPS/revenue estimates, price targets | `symbol`: ticker |
-| `stock_pricing` | Real-time pricing, volume, daily ranges | `symbol`: ticker |
-| `stock_financials` | Cash flow, income highlights, balance sheet ratios | `symbol`: ticker |
-| `stock_revenue_breakdown` | Revenue by business segment & geography | `symbol`: ticker |
-| `stock_earnings_history` | Historical EPS trends & earnings analysis | `symbol`: ticker |
-| `stock_recommendations` | Analyst rating trends & consensus changes | `symbol`: ticker |
-| `stock_esg` | Environmental, Social, Governance scores | `symbol`: ticker |
-| `stock_dividends` | Dividend history, yield, payout ratios | `symbol`: ticker |
-| `stock_technicals` | Technical indicators, moving averages, volatility | `symbol`: ticker |
+Percentage fields ending in `Pct` and percentage filters use percentage points. Underlying Yahoo financial highlights and estimates preserve the provider’s raw units. Price histories, dividends and segment tables depend on Stock Analysis coverage of US listings. Correlations use simple returns between successive common dates in the displayed adjusted close history. The server requires at least four matching dates and rejects constant returns.
 
-### Advanced Analytics (4 methods)
-
-| Method | Description | Parameters |
-|--------|-------------|------------|
-| `stock_news` | Recent news with sentiment analysis | `symbol`: ticker or search terms, `search_type`: "stock" or "general" |
-| `stock_peers` | Industry peer comparison on key metrics | `symbol`: ticker |
-| `stock_screener` | Multi-criteria stock discovery | `symbol`: JSON criteria (e.g., `{"maxPE":20,"minMarketCap":1000000000}`) |
-| `stock_correlation` | Portfolio correlation analysis | `symbol`: comma-separated tickers (e.g., "AAPL,MSFT,GOOGL") |
-
-### Market & Economic (2 methods)
-
-| Method | Description | Parameters |
-|--------|-------------|------------|
-| `economic_indicators` | Comprehensive macro dashboard (GDP, unemployment, inflation, rates) | - |
-| `market_indices` | Major indices (S&P 500, NASDAQ, DOW, VIX) & sector performance | - |
-
-### FRED Economic Data (12 methods)
-
-| Method | Description | Parameters |
-|--------|-------------|------------|
-| `fred_series_search` | Search 800,000+ economic series | `symbol`: search terms (e.g., "unemployment") |
-| `fred_series_data` | Fetch specific series observations | `symbol`: series ID (e.g., "UNRATE") |
-| `fred_categories` | Browse economic data categories | `symbol`: category ID |
-| `fred_releases` | Economic calendar with release schedules | - |
-| `fred_vintage_data` | Historical data revision analysis | `symbol`: series ID |
-| `fred_tags` | Tag-based economic concept discovery | `symbol`: tag name |
-| `fred_regional_data` | Geographic economic analysis (state/MSA) | `symbol`: series ID |
-| `fred_sources` | Data source transparency & quality | `symbol`: source ID |
-| `fred_series_updates` | Recently updated indicators | - |
-| `fred_series_relationships` | Series metadata & connections | `symbol`: series ID |
-| `fred_maps_data` | Geographic economic data for mapping | `symbol`: series ID |
-
----
-
-## Example Usage
-
-### Get Apple's company profile
-```
-method: stock_profile
-symbol: AAPL
+```json
+{"method":"stock_correlation","symbol":"AAPL,MSFT"}
 ```
 
-### Search for unemployment data
-```
-method: fred_series_search
-symbol: unemployment rate
-```
+The screener uses the existing 70-stock US sample, or a custom `symbols` list of up to ten tickers. It applies the requested filters before `maxResults` (1–70, default 20). A missing metric cannot satisfy a filter. Optional `sectors` is a list of names. Use `min` or `max` before `MarketCap`, `PE`, `DividendYield`, `DebtToEquity`, `ROE`, `RevenueGrowth` or `Beta`. A yield of `2` means 2%. Market capitalisation uses the listing’s currency. No currency conversion is applied.
 
-### Screen for value stocks
-```
-method: stock_screener
-symbol: {"maxPE": 15, "minDividendYield": 2, "minMarketCap": 10000000000}
+```json
+{"method":"stock_screener","symbol":"{\"symbols\":[\"PFE\",\"MRK\"],\"minDividendYield\":2,\"maxPE\":30}"}
 ```
 
-### Analyze portfolio correlation
+| Economic method | Input and result |
+| --- | --- |
+| `economic_indicators` | Omit `symbol`. Up to five recent observations for each of 34 series. CPI is an index level |
+| `fred_series_search` | Keywords. Up to ten series |
+| `fred_series_data` | Series ID. Metadata and ten most recent [observations](https://fred.stlouisfed.org/docs/api/fred/series_observations.html) |
+| `fred_categories` | Numeric category ID, default 0. Child categories |
+| `fred_releases` | Omit `symbol`. Up to 20 scheduled [release dates](https://fred.stlouisfed.org/docs/api/fred/releases_dates.html) starting on the current St Louis date |
+| `fred_vintage_data` | Series ID. Compare the two most recent [vintages](https://fred.stlouisfed.org/docs/api/fred/series_vintagedates.html) by common observation date, using up to 20 observations per vintage |
+| `fred_tags` | Optional search text. FRED tags |
+| `fred_regional_data` | Series ID or lower-case regional tags separated by semicolons. Defaults to `regional` |
+| `fred_sources` | Optional numeric source ID. Source information |
+| `fred_series_updates` | Omit `symbol`. Recently updated series |
+| `fred_series_relationships` | Series ID. Metadata, release, categories and tags |
+| `fred_maps_data` | [GeoFRED series ID](https://fred.stlouisfed.org/docs/api/geofred/series_data.html) for geographic observations, or `state` (default), `msa` or `county` for tag discovery |
+
+Use uppercase series IDs to distinguish them from lower-case tag names. FRED missing markers become JSON `null`. Zero is a measured value. Tag discovery can return unrelated indicators with different units and periods. Use one geographic series to compare regions.
+
+```json
+{"method":"fred_series_data","symbol":"UNRATE"}
 ```
-method: stock_correlation
-symbol: AAPL,MSFT,GOOGL,AMZN,TSLA
-```
 
-### Get financial news with sentiment
-```
-method: stock_news
-symbol: TSLA
-search_type: stock
-```
+## Licence
 
----
-
-## Rate Limits
-
-### Yahoo Finance
-- Mobile User-Agent for reliable access
-- Built-in request throttling
-- Graceful bot detection handling
-
-### FRED API
-- 120 requests/minute (automatic compliance)
-- Efficient batch processing
-- Yahoo Finance fallback for treasury rates
-
----
-
-## Data Coverage
-
-**Stock Markets**: NYSE, NASDAQ, major global exchanges (stocks, ETFs, indices)
-
-**Economic Data**: GDP, unemployment, inflation, interest rates, regional statistics, historical revisions
-
-**Financial Metrics**: Valuation (P/E, EV/EBITDA), performance (returns, volatility, beta), fundamentals (revenue, earnings, cash flow)
-
----
-
-**Disclaimer**: Unofficial tool. Data is for informational purposes only and should not be used as the sole basis for investment decisions.
+MIT. See [LICENSE](LICENSE).

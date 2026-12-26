@@ -1,7 +1,7 @@
 {
   "name": "@openpharma-org/financial-mcp-server",
-  "version": "0.1.0",
-  "description": "Comprehensive MCP server for financial intelligence with 30 methods: Yahoo Finance stock data, FRED economic indicators (12 methods), advanced analytics, news sentiment analysis, and geographic economic mapping. Professional-grade financial analysis platform.",
+  "version": "0.2.0",
+  "description": "MCP server for public market data and Federal Reserve Economic Data",
   "main": "build/index.js",
   "bin": {
     "financial-mcp-server": "build/index.js"
@@ -12,10 +12,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "rm -rf build && mkdir -p build && cp src/index.js src/financial-api.js build/ && chmod +x build/index.js",
+    "build": "node -e \"const fs = require('node:fs'); fs.cpSync('src','build',{recursive:true}); fs.chmodSync('build/index.js',0o755)\"",
     "dev": "node src/index.js",
     "start": "node build/index.js",
-    "test": "echo \"No tests specified\"",
+    "test": "npm run build && node --test test/*.test.js",
     "clean": "rm -rf build"
   },
   "keywords": [
@@ -41,19 +41,16 @@
   "type": "commonjs",
   "repository": {
     "type": "git",
-    "url": "https://github.com/openpharma-org/financial-mcp-server"
+    "url": "https://github.com/DanielTillett/financials-mcp"
   },
-  "homepage": "https://github.com/openpharma-org/financial-mcp-server",
+  "homepage": "https://github.com/DanielTillett/financials-mcp",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.15.0",
-    "axios": "^1.10.0",
-    "cheerio": "^1.1.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "axios": "^1.23.0",
+    "cheerio": "^1.2.0",
     "sentiment": "^5.0.2"
   },
-  "optionalDependencies": {
-    "puppeteer": "^22.15.0"
-  },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=26.0.0"
   }
 }
